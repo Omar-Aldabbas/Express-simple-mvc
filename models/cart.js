@@ -62,17 +62,16 @@ class Cart {
       const productIndex = updatedCart.products.findIndex((p) => p.id === id);
       if (deletedProduct.quantity < 1) return cb();
 
-      if (deletedProduct.quantity == 1) {
+    //   if (deletedProduct.quantity == 1) {
         updatedCart.products.splice(productIndex, 1);
-      }
+    //   }
 
-      if (deletedProduct.quantity > 1) {
-        deletedProduct.quantity -= 1;
-      }
+    //   if (deletedProduct.quantity > 1) {
+    //     deletedProduct.quantity -= 1;
+    //   }
 
       updatedCart.totalPrice =
-        updatedCart.totalPrice - deletedProduct.price;
-
+        updatedCart.totalPrice - (deletedProduct.price * deletedProduct.quantity);
 
       fs.writeFile(p, JSON.stringify(updatedCart), (err) => {
         cb(err);

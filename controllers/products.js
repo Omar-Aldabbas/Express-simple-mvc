@@ -18,13 +18,13 @@ exports.postProduct = (req, res, next) => {
     description: req.body.description,
     imageUrl: req.body.imageUrl,
   });
-  product.save();
-
-  res.redirect("/");
+  product.save().then(() => res.redirect("/")).catch(err=> console.log(err));
 };
 
 exports.getProducts = (req, res, next) => {
-  const products = Product.fetchAll((products) => {
+  Product.fetchAll().then((result) => {
+    const products = result.rows;
+
     res.render("shop/product-list", {
       products,
       title: "All Products",
@@ -32,7 +32,6 @@ exports.getProducts = (req, res, next) => {
       hasProducts: products.length > 0,
       activeShop: true,
       productCSS: true,
-
     });
   });
 };
@@ -49,25 +48,22 @@ exports.getProductById = (req, res) => {
 };
 
 exports.getIndex = (req, res) => {
-  const products = Product.fetchAll((products) => {
+  Product.fetchAll().then((results) => {
     res.render("shop/index", {
-      products,
+      products: results.rows,
       title: "Shop",
       path: "/",
-      hasProducts: products.length > 0,
-      activeShop: true,
-      productCSS: true,
     });
   });
 };
 
 exports.getAdminProducts = (req, res, next) => {
-  const products = Product.fetchAll((products) => {
+  Product.fetchAll().then((results) => {
     res.render("admin/product-list", {
-      products,
+      products: results.rows,
       title: "Admin Products",
       path: "/admin/products",
-      hasProducts: products.length > 0,
+      hasProducts: results.rows.length > 0,
       activeShop: true,
       productCSS: true,
     });
@@ -79,12 +75,15 @@ exports.getProductDetailsPage = (req, res, next) => {
 
   if (!id) return res.status(400).end();
 
-  Product.getById(id, (product) => {
-    if (!product) return res.status(400).end();
+  Product.getById(id).then((result) => {
+    const product = result.rows[0];
+
+    if (!product) return res.redirect("/404");
+
     res.render("shop/product-detail", {
       title: product.title,
-      path: "/products",
-      product,
+      product: product,
+      path: "/product",
     });
   });
 };
@@ -98,30 +97,32 @@ exports.getEditProductPage = (req, res, next) => {
     return;
   }
 
-  Product.getById(id, (product) => {
-    if(!product) return res.status(404).end();
+  Product.getById(id)
+    .then((result) => {
+      if (!result.rows[0]) return res.redirect("/404");
 
-    res.render("admin/edit-product", {
-      title: "Edit ",
-      path: "/admin/edit-products",
-      editing: editMode,
-      product: product
-    });
-  });
+      res.render("admin/edit-product", {
+        title: "Edit ",
+        path: "/admin/edit-products",
+        editing: editMode,
+        product: result.rows[0],
+      });
+    })
+    .catch((err) => next(err));
 };
 
 exports.updateProduct = (req, res, next) => {
-    if(!req.body.id) return res.status(400).end();
-    console.log(req.body)
-    Product.update(req.body, () => {
-        res.status(201).redirect(`/products/${req.body.id}`)
-    })
-}
+  if (!req.body.id) return res.status(400).end();
+  console.log(req.body);
+  Product.update(req.body, () => {
+    res.status(201).redirect(`/products/${req.body.id}`);
+  });
+};
 
 exports.deleteProduct = (req, res, next) => {
-    if(!req.body.id) return res.status(400).end();
+  if (!req.body.id) return res.status(400).end();
 
-    Product.delete(req.body.id, () => {
-        res.redirect('/admin/products')
-    })
-}
+  Product.delete(req.body.id, () => {
+    res.redirect("/admin/products");
+  });
+};
