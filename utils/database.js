@@ -1,10 +1,7 @@
-const { Pool } = require("pg");
 
-const pool = new Pool({
+const Sequelize = require('sequelize');
 
-});
-
-module.exports = pool;
+const sequelize = new Sequelize(
 
 
-// better to sue Object relational maaping library
+module.exports = sequelize;
